@@ -1,0 +1,55 @@
+{
+  "version": "2026-11-30",
+  "status": "accepted_on_reserved_seeds",
+  "biology": {
+    "injury_k": 0.1,
+    "fertile_until": 38,
+    "starve_child": 0.2,
+    "conceive": 0.82
+  },
+  "world_overrides": {
+    "bands": {},
+    "bands-war": {
+      "raid_lethality": 2.9
+    }
+  },
+  "previous_biology": {
+    "injury_k": 0.2,
+    "fertile_until": 40,
+    "starve_child": 0.25,
+    "conceive": 0.75
+  },
+  "previous_war_raid_lethality": 1.4,
+  "training_seeds": [
+    3000,
+    3001,
+    3002,
+    4000,
+    4001,
+    4002,
+    4003
+  ],
+  "validation_seeds": [
+    5000,
+    5001,
+    5002,
+    5003,
+    5004,
+    5005,
+    5006,
+    5007,
+    5008,
+    5009,
+    5010,
+    5011,
+    5012,
+    5013,
+    5014,
+    5015
+  ],
+  "validation_shared_path": "results/local/20261130T182956Z-cdecbc04/source/calibration/validation.json",
+  "validation_sha256": "95425d78733c4bce52b6cf6937d8cf5b77fb09cb93d298f2fd9a01f5c7192d02",
+  "acceptance": "All means and exploratory +/- 2 SE intervals inside predefined project ranges in four contexts",
+  "fitness_in_objective": false,
+  "adopted_utc": "2026-11-30T18:37:00.511437+00:00"
+}

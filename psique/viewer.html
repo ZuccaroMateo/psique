@@ -1,0 +1,894 @@
+<title>Psique Band Replay</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a field-station instrument. The band fills the stage, the observer's log sits beside it, and the years run along a strip of charts below. */
+:root {
+  --bg: #eceeed;
+  --panel: #f7f8f7;
+  --ink: #1c2330;
+  --muted: #5b6471;
+  --rule: #d2d7db;
+  --household: #dde2e1;
+  --se: #3a4db4;          /* carries the superego gene */
+  --id: #b8731b;          /* id + ego only */
+  --transg: #c3243a;      /* attack on a protected target */
+  --punish: #9a6c00;      /* attack on a legitimate target */
+  --love: #2b8a56;
+  --birth: #2a86ad;
+  --death: #6f7680;
+  --focus: #3a4db4;
+  --font: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --s-12: 0.75rem; --s-13: 0.8125rem; --s-14: 0.875rem; --s-16: 1rem; --s-20: 1.25rem; --s-30: 1.875rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10151e; --panel: #161c27; --ink: #e5e8ee; --muted: #9aa3b1; --rule: #283141;
+    --household: #1c2431; --se: #8e9bff; --id: #e9a649; --transg: #ff5c6d; --punish: #e2bd45;
+    --love: #5ccf95; --birth: #5cc4ec; --death: #8f97a3; --focus: #8e9bff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10151e; --panel: #161c27; --ink: #e5e8ee; --muted: #9aa3b1; --rule: #283141;
+  --household: #1c2431; --se: #8e9bff; --id: #e9a649; --transg: #ff5c6d; --punish: #e2bd45;
+  --love: #5ccf95; --birth: #5cc4ec; --death: #8f97a3; --focus: #8e9bff; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: var(--s-14); line-height: 1.45; }
+.wrap {
+  max-width: 1280px; margin: 0 auto;
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px;
+}
+h1 { font-size: var(--s-20); font-weight: 700; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: var(--s-12); font-weight: 700; margin: 0; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.top .sub { margin: 4px 0 0; color: var(--muted); font-size: var(--s-13); }
+.year { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.year .label { font-size: var(--s-12); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.year .big { font-size: var(--s-30); font-weight: 700; min-width: 3.2ch; text-align: right; }
+.year .of { color: var(--muted); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: relative; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; min-width: 0; }
+.stage canvas { display: block; width: 100%; height: min(72vh, 680px); min-height: 320px; cursor: crosshair; touch-action: manipulation; }
+.stage .overlay { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
+.stage .hint { position: absolute; left: 12px; bottom: 10px; font-size: var(--s-12); color: var(--muted); pointer-events: none; }
+.side { display: grid; gap: 14px; min-width: 0; }
+.block { display: grid; gap: 8px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+button, select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+button:hover, select:hover { border-color: var(--muted); }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); min-width: 7em; font-weight: 700; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.controls .speed { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.controls label { color: var(--muted); font-size: var(--s-13); }
+input[type="range"] { width: 100%; accent-color: var(--se); }
+.readout { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-variant-numeric: tabular-nums; }
+.readout dt { color: var(--muted); }
+.readout dd { margin: 0; text-align: right; }
+.share { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--id); margin-top: 2px; }
+.share span { background: var(--se); }
+.layers { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; border: 0; padding: 0; margin: 0; }
+.layers label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: var(--s-13); }
+.legend div { display: flex; align-items: center; gap: 8px; }
+.sw { width: 18px; height: 10px; flex: none; display: inline-block; }
+.sw.dot { width: 10px; height: 10px; border-radius: 50%; }
+.sw.line { height: 0; border-top: 2px solid; }
+.sw.dash { height: 0; border-top: 2px dashed; }
+.sw.ring { width: 12px; height: 12px; border-radius: 50%; border: 2px solid; }
+.sw.cross { width: 12px; height: 12px; position: relative; }
+.sw.cross::before, .sw.cross::after { content: ""; position: absolute; left: 5px; top: -1px; width: 2px; height: 14px; background: var(--death); transform: rotate(45deg); }
+.sw.cross::after { transform: rotate(-45deg); }
+.who { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; display: grid; gap: 8px; min-height: 120px; }
+.who .empty { color: var(--muted); margin: 0; }
+.who .name { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.who .name strong { font-size: var(--s-16); }
+.badge { font-size: var(--s-12); font-weight: 700; padding: 2px 8px; border-radius: 999px; color: var(--bg); }
+.badge.se { background: var(--se); }
+.badge.id { background: var(--id); }
+.who .facts { margin: 0; color: var(--muted); font-size: var(--s-13); }
+.kv { display: grid; grid-template-columns: auto 1fr auto; gap: 3px 10px; align-items: center; font-size: var(--s-13); font-variant-numeric: tabular-nums; }
+.kv .lab { color: var(--muted); }
+.kv .meter { height: 5px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+.kv .meter span { display: block; height: 100%; background: var(--muted); }
+.kv .num { text-align: right; min-width: 3.5ch; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.chart { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 10px 6px; display: grid; gap: 4px; min-width: 0; }
+.chart .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.chart .val { font-variant-numeric: tabular-nums; font-size: var(--s-13); }
+.chart canvas { width: 100%; height: 110px; display: block; cursor: pointer; }
+.chart .key { font-size: var(--s-12); color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+.chart .key i { display: inline-block; width: 10px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.notes { color: var(--muted); font-size: var(--s-13); max-width: 72ch; display: grid; gap: 6px; }
+.notes p { margin: 0; }
+code { font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; background: var(--household); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+<!--BODY-->
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Psique band replay</h1>
+      <p class="sub" id="runinfo">One band of households, recorded year by year from the minimal core.</p>
+    </div>
+    <div class="year" aria-live="polite">
+      <span class="label">Year</span><span class="big" id="yr">0</span><span class="of" id="yrof"></span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="stage" aria-label="The band: each dot is a person, each cluster a household">
+      <canvas id="band"></canvas>
+      <div class="overlay" id="overlay">Loading the run…</div>
+      <div class="hint" id="hint" hidden>Point at a person to read their psyche. Click to keep them selected.</div>
+    </section>
+
+    <aside class="side">
+      <div class="block">
+        <div class="controls">
+          <button class="primary" id="play" type="button">▶ Play</button>
+          <button id="back" type="button" title="Back one year (←)">−1 year</button>
+          <button id="fwd" type="button" title="Forward one year (→)">+1 year</button>
+          <span class="speed"><label for="speed">Speed</label>
+          <select id="speed">
+            <option value="1">1 year/s</option>
+            <option value="3">3 years/s</option>
+            <option value="8" selected>8 years/s</option>
+            <option value="20">20 years/s</option>
+            <option value="50">50 years/s</option>
+          </select></span>
+        </div>
+        <input type="range" id="time" min="0" max="0" value="0" step="1" aria-label="Year">
+      </div>
+
+      <div class="block">
+        <h2>This year</h2>
+        <dl class="readout" id="readout"></dl>
+      </div>
+
+      <div class="block">
+        <h2>Show</h2>
+        <fieldset class="layers">
+          <label for="L-transg"><input type="checkbox" id="L-transg" checked> Transgressions</label>
+          <label for="L-punish"><input type="checkbox" id="L-punish" checked> Punishments</label>
+          <label for="L-love"><input type="checkbox" id="L-love" checked> Love acts</label>
+          <label for="L-sex"><input type="checkbox" id="L-sex"> Sex acts</label>
+          <label for="L-halo"><input type="checkbox" id="L-halo" checked> Dammed tension</label>
+          <label for="L-life"><input type="checkbox" id="L-life" checked> Births and deaths</label>
+        </fieldset>
+      </div>
+
+      <div class="block">
+        <h2>Key</h2>
+        <div class="legend">
+          <div><span class="sw dot" style="background: var(--se)"></span>Superego gene</div>
+          <div><span class="sw dot" style="background: var(--id)"></span>Id + ego only</div>
+          <div><span class="sw line" style="border-color: var(--transg)"></span>Transgression</div>
+          <div><span class="sw line" style="border-color: var(--punish)"></span>Punishment</div>
+          <div><span class="sw dash" style="border-color: var(--transg)"></span>Breakthrough</div>
+          <div><span class="sw line" style="border-color: var(--love)"></span>Love act</div>
+          <div id="legend-raid" hidden><span class="sw line" style="border-color: var(--transg); border-top-width: 3px"></span>Raid on another band</div>
+          <div><span class="sw ring" style="border-color: var(--birth)"></span>Birth</div>
+          <div><span class="sw cross"></span>Death</div>
+        </div>
+      </div>
+
+      <div class="who" id="who" aria-live="polite">
+        <p class="empty">Point at a person to read their inherited traits and what they carry right now.</p>
+      </div>
+    </aside>
+  </main>
+
+  <section class="charts" aria-label="The run over time">
+    <div class="chart"><div class="head"><h2>Superego share</h2><span class="val" id="v-se"></span></div><canvas id="c-se"></canvas></div>
+    <div class="chart"><div class="head"><h2>Band size</h2><span class="val" id="v-n"></span></div><canvas id="c-n"></canvas></div>
+    <div class="chart"><div class="head"><h2>Attacks per adult</h2><span class="val" id="v-at"></span></div><canvas id="c-at"></canvas>
+      <div class="key"><span><i style="border-color: var(--transg)"></i>transgressions</span><span><i style="border-color: var(--punish)"></i>punishments</span></div></div>
+    <div class="chart"><div class="head"><h2>Dammed tension</h2><span class="val" id="v-t"></span></div><canvas id="c-t"></canvas>
+      <div class="key"><span><i style="border-color: var(--se)"></i>superego</span><span><i style="border-color: var(--id)"></i>id + ego</span></div></div>
+    <div class="chart" id="chart-raid" hidden><div class="head"><h2>Attacks on other bands</h2><span class="val" id="v-r"></span></div><canvas id="c-r"></canvas>
+      <div class="key"><span><i style="border-color: var(--transg)"></i>per year, all bands</span></div></div>
+  </section>
+
+  <section class="notes">
+    <h2>How to read it</h2>
+    <p>Each dot is a person and each soft disc a household. The oldest households sit at the centre and new ones form at the rim, so the band drifts inward as households die out. Adults are drawn larger than children.</p>
+    <p>A red line is an attack on someone the attacker's superego protects, or on anyone at all when the attacker has no superego. A gold line is an attack on a legitimate target: someone whose protection was lifted because they were seen transgressing. Dashed red lines are breakthroughs of dammed-up aggression. A faint glow around a dot is tension still waiting for discharge: aggression, libido and guilt together.</p>
+    <p>Curves are smoothed over 15 years, except band size and superego share. Click or drag a chart to jump to that year. Keys: space to play or pause, arrows to step, shift with arrows for ten years.</p>
+  </section>
+</div>
+<script id="psique-data" type="application/json"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const CAUSE = ["illness or age", "hunger", "injury", "tension"];
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let D = null;           // prepared data
+  // fields of a person's record in a step: id, household, [band], aggression, libido, guilt, hunger, health
+  let SZ = 7, OB = -1, OA = 2, OL = 3, OG = 4, OH = 5, OHE = 6;
+  let s = 0;              // current position in years (float while playing)
+  let playing = false;
+  let speed = 8;
+  let hoverId = null, pinId = null;
+  let last = null;        // timestamp of the previous animation frame
+  let sf = 0;             // unrounded clock, so reduced motion can step whole years
+  let scrubbing = false;  // the timeline is being dragged
+  const layers = { transg: true, punish: true, love: true, sex: false, halo: true, life: true };
+  let col = {};
+
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k of ["bg", "panel", "ink", "muted", "rule", "household", "se", "id", "transg", "punish", "love", "birth", "death"]) {
+      col[k] = cs.getPropertyValue("--" + k).trim();
+    }
+  }
+
+  // ------------------------------------------------------------------ data
+  async function load() {
+    const el = $("psique-data");
+    const txt = el.textContent.trim();
+    if (txt) return JSON.parse(txt);
+    const r = await fetch("run.json");
+    if (!r.ok) throw new Error("run.json could not be loaded (" + r.status + ")");
+    return r.json();
+  }
+
+  function smooth(xs, w) {
+    const out = new Array(xs.length);
+    const h = Math.floor(w / 2);
+    for (let i = 0; i < xs.length; i++) {
+      let sum = 0, n = 0;
+      for (let j = Math.max(0, i - h); j <= Math.min(xs.length - 1, i + h); j++) {
+        if (!Number.isNaN(xs[j])) { sum += xs[j]; n++; }
+      }
+      out[i] = n ? sum / n : NaN;
+    }
+    return out;
+  }
+
+  function prepare(recs) {
+    const meta = recs[0];
+    if (meta.stride === 8) { SZ = 8; OB = 2; OA = 3; OL = 4; OG = 5; OH = 6; OHE = 7; }
+    const agents = new Map();
+    const steps = [];
+    for (const r of recs) {
+      if (r.kind === "agent") agents.set(r.id, r);
+      else if (r.kind === "step") steps.push(r);
+    }
+    const death = new Map();
+    const kids = new Map();
+    for (const a of agents.values()) {
+      for (const p of [a.mo, a.fa]) {
+        if (p >= 0) { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(a); }
+      }
+    }
+    const ser = { n: [], se: [], tr: [], pu: [], tS: [], tN: [], hh: [], out: [] };
+    for (const st of steps) {
+      const idx = new Map();
+      const f = st.f;
+      let n = 0, se = 0, adults = 0, tS = 0, cS = 0, tN = 0, cN = 0;
+      const hhs = new Set();
+      for (let i = 0; i < f.length; i += SZ) {
+        idx.set(f[i], i);
+        const a = agents.get(f[i]);
+        n++; hhs.add(f[i + 1]);
+        if (a.se) se++;
+        if (st.t - a.born >= meta.maturity) {
+          adults++;
+          const ten = (f[i + OA] + f[i + OL] + f[i + OG]) / 100;
+          if (a.se) { tS += ten; cS++; } else { tN += ten; cN++; }
+        }
+      }
+      st.idx = idx;
+      st.adults = adults;
+      st.hh = hhs.size;
+      const at = st.at || [];
+      let tr = 0, pu = 0, out = 0;
+      for (let i = 0; i < at.length; i += 4) {
+        if (at[i + 2]) pu++; else tr++;
+        if (OB >= 0) {
+          const oa = idx.get(at[i]), ov = idx.get(at[i + 1]);
+          if (oa !== undefined && ov !== undefined && f[oa + OB] !== f[ov + OB]) out++;
+        }
+      }
+      st.ntr = tr; st.npu = pu; st.nout = out;
+      const bandSet = new Set();
+      if (OB >= 0) for (let i = 0; i < f.length; i += SZ) bandSet.add(f[i + OB]);
+      st.nbands = bandSet.size || 1;
+      ser.out.push(out);
+      const de = st.de || [];
+      for (let i = 0; i < de.length; i += 2) death.set(de[i], { t: st.t, cause: de[i + 1] });
+      ser.n.push(n); ser.se.push(n ? se / n : NaN); ser.hh.push(hhs.size);
+      ser.tr.push(adults ? tr / adults : NaN); ser.pu.push(adults ? pu / adults : NaN);
+      ser.tS.push(cS ? tS / cS : NaN); ser.tN.push(cN ? tN / cN : NaN);
+    }
+    ser.trS = smooth(ser.tr, 15); ser.puS = smooth(ser.pu, 15);
+    ser.tSS = smooth(ser.tS, 15); ser.tNS = smooth(ser.tN, 15);
+    ser.outS = smooth(ser.out, 15);
+    // territories: one band fills the stage; several sit on a ring
+    const nb = Math.max(1, meta.n_bands || 1);
+    const terr = [];
+    if (nb === 1) terr.push([0, 0, 1]);
+    else {
+      const R = 0.62, br = Math.min(0.32, R * Math.sin(Math.PI / nb) * 0.86);
+      for (let b = 0; b < nb; b++) {
+        const ang = (b / nb) * Math.PI * 2 - Math.PI / 2;
+        terr.push([R * Math.cos(ang), R * Math.sin(ang), br]);
+      }
+    }
+    return { meta, agents, steps, ser, death, kids, nb, terr, cache: new Map() };
+  }
+
+  // ---------------------------------------------------------------- layout
+  const GA = Math.PI * (3 - Math.sqrt(5));
+
+  function layout(i) {
+    let L = D.cache.get(i);
+    if (L) return L;
+    const st = D.steps[i];
+    const f = st.f;
+    const groups = new Map(), hband = new Map();
+    for (let k = 0; k < f.length; k += SZ) {
+      const h = f[k + 1];
+      if (!groups.has(h)) { groups.set(h, []); hband.set(h, OB >= 0 ? f[k + OB] : 0); }
+      groups.get(h).push(f[k]);
+    }
+    const byBand = new Map();
+    for (const h of [...groups.keys()].sort((a, b) => a - b)) {
+      const b = hband.get(h);
+      if (!byBand.has(b)) byBand.set(b, []);
+      byBand.get(b).push(h);
+    }
+    const pos = new Map(), hpos = new Map();
+    let minHr = Infinity;
+    for (const [b, hids] of byBand) {
+      const [bx, by, br] = D.terr[b] || D.terr[0];
+      const n = Math.max(1, hids.length);
+      const hr = (0.82 / Math.sqrt(n)) * br;
+      minHr = Math.min(minHr, hr);
+      hids.forEach((h, k) => {
+        const r = Math.sqrt((k + 0.5) / n) * (br - hr * 0.5);
+        const th = k * GA;
+        const cx = bx + r * Math.cos(th), cy = by + r * Math.sin(th);
+        const ids = groups.get(h).slice().sort((a, c) => {
+          const A = D.agents.get(a), B = D.agents.get(c);
+          const ad = (st.t - A.born >= D.meta.maturity) ? 0 : 1, bd = (st.t - B.born >= D.meta.maturity) ? 0 : 1;
+          return ad - bd || A.born - B.born || a - c;
+        });
+        const m = ids.length;
+        const ring = m === 1 ? 0 : hr * Math.min(0.78, 0.3 + 0.07 * m);
+        const rad = m === 1 ? hr * 0.42 : ring + hr * 0.28;
+        hpos.set(h, [cx, cy, rad]);
+        ids.forEach((id, j) => {
+          const ang = (j / m) * Math.PI * 2 + h * 0.61;
+          pos.set(id, [cx + ring * Math.cos(ang), cy + ring * Math.sin(ang)]);
+        });
+      });
+    }
+    L = { pos, hpos, hr: minHr === Infinity ? 0.1 : minHr, byBand };
+    D.cache.set(i, L);
+    if (D.cache.size > 400) D.cache.delete(D.cache.keys().next().value);
+    return L;
+  }
+
+  // ------------------------------------------------------------------ draw
+  const cv = $("band");
+  const ctx = cv.getContext("2d");
+  let W = 0, H = 0, dpr = 1, scale = 1, cx0 = 0, cy0 = 0;
+  let drawn = new Map();   // id -> [x, y, r] as drawn, for picking
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scale = Math.min(W, H) / 2 * 0.94;
+    cx0 = W / 2; cy0 = H / 2;
+    for (const c of charts) c.resize();
+    draw();
+  }
+
+  function X(p) { return cx0 + p[0] * scale; }
+  function Y(p) { return cy0 + p[1] * scale; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function alpha(color, a) {
+    ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.fillStyle = color;
+  }
+
+  function frameState() {
+    const lastI = D.steps.length - 1;
+    const k = Math.min(lastI, Math.max(0, Math.ceil(s - 1e-9)));   // step whose events we show
+    const i0 = Math.max(0, k - 1);
+    const f = k === 0 ? 1 : Math.min(1, Math.max(0, s - (k - 1)));
+    return { k, i0, f };
+  }
+
+  function draw() {
+    if (!D) return;
+    const { k, i0, f } = frameState();
+    const A = layout(i0), B = layout(k);
+    const stA = D.steps[i0], stB = D.steps[k];
+    ctx.clearRect(0, 0, W, H);
+    drawn = new Map();
+    const dotR = Math.max(2.2, Math.min(6.5, scale * A.hr * 0.17));
+    const mat = D.meta.maturity;
+    const focus = pinId ?? hoverId;
+
+    // territories (several bands only)
+    if (D.nb > 1) {
+      ctx.font = "12px Arial, Helvetica, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let b = 0; b < D.nb; b++) {
+        const [bx, by, br] = D.terr[b];
+        const live = B.byBand.get(b);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = col.rule; ctx.lineWidth = 1;
+        ctx.setLineDash(live ? [] : [3, 4]);
+        ctx.beginPath(); ctx.arc(cx0 + bx * scale, cy0 + by * scale, br * scale, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        const d = Math.hypot(bx, by) || 1, ux = bx / d, uy = by / d;     // label just outside the ring
+        ctx.fillStyle = col.muted;
+        ctx.fillText(live ? `Band ${b + 1}` : `Band ${b + 1} · empty`,
+                     cx0 + (bx + ux * (br + 0.06)) * scale, cy0 + (by + uy * (br + 0.05)) * scale);
+      }
+    }
+
+    // households
+    const seenH = new Set();
+    ctx.globalAlpha = 1;
+    for (const [h, pb] of B.hpos) {
+      const pa = A.hpos.get(h);
+      const x = pa ? lerp(pa[0], pb[0], f) : pb[0], y = pa ? lerp(pa[1], pb[1], f) : pb[1];
+      const r = pa ? lerp(pa[2], pb[2], f) : pb[2];
+      ctx.globalAlpha = pa ? 1 : f;
+      ctx.fillStyle = col.household;
+      ctx.beginPath(); ctx.arc(cx0 + x * scale, cy0 + y * scale, r * scale, 0, Math.PI * 2); ctx.fill();
+      seenH.add(h);
+    }
+    for (const [h, pa] of A.hpos) {
+      if (seenH.has(h)) continue;
+      ctx.globalAlpha = 1 - f;
+      ctx.fillStyle = col.household;
+      ctx.beginPath(); ctx.arc(X(pa), Y(pa), pa[2] * scale, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // positions now
+    const now = new Map();
+    for (const [id, pb] of B.pos) {
+      const pa = A.pos.get(id);
+      now.set(id, pa ? [lerp(pa[0], pb[0], f), lerp(pa[1], pb[1], f), 1] : [pb[0], pb[1], k === i0 ? 1 : f]);
+    }
+    for (const [id, pa] of A.pos) if (!now.has(id)) now.set(id, [pa[0], pa[1], 1 - f, true]);
+    const where = (id) => now.get(id) || B.pos.get(id) || A.pos.get(id);
+
+    // tension halos
+    if (layers.halo) {
+      for (const [id, p] of now) {
+        const off = stB.idx.get(id);
+        const src = off !== undefined ? stB.f : stA.f;
+        const o = off !== undefined ? off : stA.idx.get(id);
+        if (o === undefined) continue;
+        const ten = (src[o + OA] + src[o + OL] + src[o + OG]) / 100;
+        if (ten < 0.15) continue;
+        const a = D.agents.get(id);
+        const rr = dotR * (1.4 + Math.min(ten, 3) * 0.9);
+        ctx.globalAlpha = Math.min(0.32, 0.08 + ten * 0.09) * p[2];
+        ctx.fillStyle = a.se ? col.se : col.id;
+        ctx.beginPath(); ctx.arc(X(p), Y(p), rr, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // events of step k
+    const env = (playing && !reduce) ? (0.25 + 0.75 * Math.sin(Math.PI * f)) : 1;
+    const dim = (a, b) => (focus == null || a === focus || b === focus) ? 1 : 0.15;
+    if (k > 0) {
+      const lv = stB.lv || [];
+      if (layers.love) {
+        ctx.lineWidth = 1;
+        for (let i = 0; i < lv.length; i += 3) line(where(lv[i]), where(lv[i + 1]), col.love, 0.45 * env * dim(lv[i], lv[i + 1]), false);
+      }
+      const sx = stB.sx || [];
+      if (layers.sex) {
+        ctx.lineWidth = 1;
+        for (let i = 0; i < sx.length; i += 2) line(where(sx[i]), where(sx[i + 1]), col.love, 0.6 * env * dim(sx[i], sx[i + 1]), true);
+      }
+      const at = stB.at || [];
+      for (let i = 0; i < at.length; i += 4) {
+        const legit = at[i + 2], forced = at[i + 3];
+        if (legit ? !layers.punish : !layers.transg) continue;
+        ctx.lineWidth = forced ? 2 : 1.6;
+        if (OB >= 0) {
+          const ba = bandOf(at[i], stB, stA), bv = bandOf(at[i + 1], stB, stA);
+          if (ba !== undefined && bv !== undefined && ba !== bv) ctx.lineWidth = 3;
+        }
+        line(where(at[i]), where(at[i + 1]), legit ? col.punish : col.transg, 0.9 * env * dim(at[i], at[i + 1]), !!forced, true);
+      }
+    }
+
+    // people
+    for (const [id, p] of now) {
+      const a = D.agents.get(id);
+      const adult = stB.t - a.born >= mat;
+      const r = adult ? dotR : dotR * 0.62;
+      const x = X(p), y = Y(p);
+      ctx.globalAlpha = (focus == null || focus === id) ? p[2] : 0.35 * p[2];
+      ctx.fillStyle = a.se ? col.se : col.id;
+      ctx.beginPath(); ctx.arc(x, y, r * (p[3] ? 1 : (0.4 + 0.6 * Math.min(1, p[2] * 1.5))), 0, Math.PI * 2); ctx.fill();
+      drawn.set(id, [x, y, r]);
+    }
+
+    // births and deaths
+    if (layers.life && k > 0) {
+      for (const id of (stB.bi || [])) {
+        const p = where(id); if (!p) continue;
+        ctx.globalAlpha = env * 0.9; ctx.strokeStyle = col.birth; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(X(p), Y(p), dotR * (1.6 + (playing ? f : 1)), 0, Math.PI * 2); ctx.stroke();
+      }
+      const de = stB.de || [];
+      for (let i = 0; i < de.length; i += 2) {
+        const p = A.pos.get(de[i]) || where(de[i]); if (!p) continue;
+        const c = de[i + 1] === 2 ? col.transg : col.death;
+        ctx.globalAlpha = 0.95; ctx.strokeStyle = c; ctx.lineWidth = 1.6;
+        const x = X(p), y = Y(p), q = dotR * 1.1;
+        ctx.beginPath(); ctx.moveTo(x - q, y - q); ctx.lineTo(x + q, y + q); ctx.moveTo(x + q, y - q); ctx.lineTo(x - q, y + q); ctx.stroke();
+      }
+    }
+
+    // focus ring
+    if (focus != null && drawn.has(focus)) {
+      const [x, y, r] = drawn.get(focus);
+      ctx.globalAlpha = 1; ctx.strokeStyle = col.ink; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, r + 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function bandOf(id, stB, stA) {
+    let o = stB.idx.get(id);
+    if (o !== undefined) return stB.f[o + OB];
+    o = stA.idx.get(id);
+    return o !== undefined ? stA.f[o + OB] : undefined;
+  }
+
+  function line(p, q, color, a, dashed, arrow) {
+    if (!p || !q || a <= 0) return;
+    const x1 = X(p), y1 = Y(p), x2 = X(q), y2 = Y(q);
+    ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.fillStyle = color;
+    ctx.setLineDash(dashed ? [4, 3] : []);
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    if (len < 1) { ctx.setLineDash([]); return; }
+    // a slight curve keeps two-way exchanges apart
+    const mx = (x1 + x2) / 2 - dy * 0.12, my = (y1 + y2) / 2 + dx * 0.12;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+    ctx.setLineDash([]);
+    if (arrow && len > 10) {
+      const tx = x2 - mx, ty = y2 - my, tl = Math.hypot(tx, ty) || 1;
+      const ux = tx / tl, uy = ty / tl, s2 = 5;
+      ctx.beginPath();
+      ctx.moveTo(x2 - ux * 3, y2 - uy * 3);
+      ctx.lineTo(x2 - ux * (3 + s2) - uy * s2 * 0.55, y2 - uy * (3 + s2) + ux * s2 * 0.55);
+      ctx.lineTo(x2 - ux * (3 + s2) + uy * s2 * 0.55, y2 - uy * (3 + s2) - ux * s2 * 0.55);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  // ---------------------------------------------------------------- charts
+  function Chart(id, valId, series, opts) {
+    const c = $(id), g = c.getContext("2d");
+    const self = {
+      resize() {
+        const r = window.devicePixelRatio || 1;
+        c.width = Math.round(c.clientWidth * r); c.height = Math.round(c.clientHeight * r);
+        g.setTransform(r, 0, 0, r, 0, 0);
+        this.draw();
+      },
+      draw() {
+        if (!D) return;
+        const w = c.clientWidth, h = c.clientHeight, padL = 30, padR = 6, padT = 6, padB = 16;
+        g.clearRect(0, 0, w, h);
+        const n = D.steps.length;
+        let lo = opts.lo ?? Infinity, hi = opts.hi ?? -Infinity;
+        if (opts.lo == null || opts.hi == null) {
+          for (const sr of series) for (const v of sr.data()) if (!Number.isNaN(v)) { if (opts.lo == null) lo = Math.min(lo, v); if (opts.hi == null) hi = Math.max(hi, v); }
+        }
+        if (!(hi > lo)) { hi = lo + 1; }
+        const xs = (i) => padL + (i / Math.max(1, n - 1)) * (w - padL - padR);
+        const ys = (v) => padT + (1 - (v - lo) / (hi - lo)) * (h - padT - padB);
+        g.font = "11px Arial, Helvetica, sans-serif";
+        g.fillStyle = col.muted; g.strokeStyle = col.rule; g.lineWidth = 1;
+        g.textAlign = "right"; g.textBaseline = "middle";
+        for (const v of [lo, (lo + hi) / 2, hi]) {
+          g.globalAlpha = 1; g.beginPath(); g.moveTo(padL, ys(v)); g.lineTo(w - padR, ys(v)); g.stroke();
+          g.fillText(opts.fmt(v), padL - 4, ys(v));
+        }
+        g.textAlign = "center"; g.textBaseline = "alphabetic";
+        g.fillText("0", xs(0) + 4, h - 3);
+        g.fillText(String(D.steps[n - 1].t), xs(n - 1) - 12, h - 3);
+        for (const sr of series) {
+          const data = sr.data();
+          if (sr.fill) {
+            g.globalAlpha = 0.16; g.fillStyle = col[sr.color];
+            g.beginPath(); g.moveTo(xs(0), ys(lo));
+            for (let i = 0; i < n; i++) if (!Number.isNaN(data[i])) g.lineTo(xs(i), ys(data[i]));
+            g.lineTo(xs(n - 1), ys(lo)); g.closePath(); g.fill();
+          }
+          g.globalAlpha = 1; g.strokeStyle = col[sr.color]; g.lineWidth = 1.5;
+          g.beginPath(); let started = false;
+          for (let i = 0; i < n; i++) {
+            const v = data[i];
+            if (Number.isNaN(v)) { started = false; continue; }
+            if (!started) { g.moveTo(xs(i), ys(v)); started = true; } else g.lineTo(xs(i), ys(v));
+          }
+          g.stroke();
+        }
+        const i = Math.round(Math.min(n - 1, Math.max(0, s)));
+        g.globalAlpha = 1; g.strokeStyle = col.ink; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(xs(i), padT); g.lineTo(xs(i), h - padB); g.stroke();
+        const parts = [];
+        for (const sr of series) {
+          const v = sr.data()[i];
+          if (!Number.isNaN(v)) {
+            g.fillStyle = col[sr.color]; g.beginPath(); g.arc(xs(i), ys(v), 3, 0, Math.PI * 2); g.fill();
+          }
+          parts.push(Number.isNaN(v) ? "—" : opts.fmt(v));
+        }
+        $(valId).textContent = parts.join(" · ");
+        this.map = { xs, n, padL, padR, w };
+      },
+      seek(ev) {
+        const r = c.getBoundingClientRect();
+        const x = ev.clientX - r.left, m = this.map;
+        if (!m) return;
+        const t = (x - m.padL) / (m.w - m.padL - m.padR);
+        jump(Math.round(Math.max(0, Math.min(1, t)) * (m.n - 1)));
+      },
+    };
+    let dragging = false;
+    c.addEventListener("pointerdown", (e) => { dragging = true; c.setPointerCapture(e.pointerId); self.seek(e); });
+    c.addEventListener("pointermove", (e) => { if (dragging) self.seek(e); });
+    c.addEventListener("pointerup", () => { dragging = false; });
+    return self;
+  }
+
+  const pct = (v) => Math.round(v * 100) + "%";
+  const two = (v) => v.toFixed(2);
+  const int = (v) => String(Math.round(v));
+  const charts = [
+    Chart("c-se", "v-se", [{ data: () => D.ser.se, color: "se", fill: true }], { lo: 0, hi: 1, fmt: pct }),
+    Chart("c-n", "v-n", [{ data: () => D.ser.n, color: "ink" }], { lo: 0, fmt: int }),
+    Chart("c-at", "v-at", [{ data: () => D.ser.trS, color: "transg" }, { data: () => D.ser.puS, color: "punish" }], { lo: 0, fmt: two }),
+    Chart("c-t", "v-t", [{ data: () => D.ser.tSS, color: "se" }, { data: () => D.ser.tNS, color: "id" }], { lo: 0, fmt: two }),
+    Chart("c-r", "v-r", [{ data: () => D.ser.outS, color: "transg" }], { lo: 0, fmt: two }),
+  ];
+
+  // ---------------------------------------------------------------- panels
+  function readout() {
+    const i = Math.round(Math.min(D.steps.length - 1, Math.max(0, s)));
+    const st = D.steps[i];
+    $("yr").textContent = st.t;
+    if (!scrubbing) $("time").value = i;
+    const share = D.ser.se[i];
+    const de = st.de || [];
+    const causes = [0, 0, 0, 0];
+    for (let j = 1; j < de.length; j += 2) causes[de[j]]++;
+    const at = st.at || [];
+    let br = 0; for (let j = 3; j < at.length; j += 4) br += at[j];
+    const rows = [
+      [D.nb > 1 ? "Population" : "Band", `${D.ser.n[i]} people · ${st.hh} households` + (D.nb > 1 ? ` · ${st.nbands} bands` : "")],
+      ["Superego share", `${Number.isNaN(share) ? "—" : pct(share)}<div class="share"><span style="width:${(share || 0) * 100}%"></span></div>`],
+      ["Transgressions", st.ntr],
+      ["Punishments", st.npu],
+      ["Breakthroughs", br],
+      ...(D.nb > 1 ? [["Attacks on other bands", st.nout]] : []),
+      ["Love acts", (st.lv || []).length / 3],
+      ...(D.meta.params?.fusion > 0 ? [
+        ["Mastery acts", (st.ma || []).length / 3],
+        ["Pure-aggression escapes", (st.es || []).length / 2]
+      ] : []),
+      ["Births", (st.bi || []).length],
+      ["Deaths", de.length / 2 ? `${de.length / 2} <span style="color:var(--muted)">(${causes.map((c, k) => c ? c + " " + CAUSE[k] : "").filter(Boolean).join(", ")})</span>` : 0],
+      ["Tension, superego", Number.isNaN(D.ser.tS[i]) ? "—" : two(D.ser.tS[i])],
+      ["Tension, id + ego", Number.isNaN(D.ser.tN[i]) ? "—" : two(D.ser.tN[i])],
+    ];
+    $("readout").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    who(i);
+    for (const c of charts) c.draw();
+  }
+
+  function protects(rad, d) { return Math.max(0, Math.min(1, 3 * rad - d)); }
+
+  function who(i) {
+    const id = pinId ?? hoverId;
+    const box = $("who");
+    if (id == null) {
+      box.innerHTML = '<p class="empty">Point at a person to read their inherited traits and what they carry right now.</p>';
+      return;
+    }
+    const a = D.agents.get(id);
+    const st = D.steps[i];
+    const off = st.idx.get(id);
+    const age = st.t - a.born;
+    const dead = D.death.get(id);
+    const sex = a.f ? "woman" : "man";
+    const stage = age < D.meta.maturity ? (a.f ? "girl" : "boy") : sex;
+    const kids = (D.kids.get(id) || []).filter((c) => c.born <= st.t).length;
+    const tr = a.tr;
+    let facts;
+    if (off === undefined) {
+      facts = dead && dead.t <= st.t ? `Died in year ${dead.t}, of ${CAUSE[dead.cause]}, aged ${dead.t - a.born}.` : `Not born yet (born in year ${a.born}).`;
+    } else {
+      facts = `${stage[0].toUpperCase() + stage.slice(1)}, aged ${age}` + (OB >= 0 && D.nb > 1 ? ` · band ${st.f[off + OB] + 1}` : "") +
+        ` · household ${st.f[off + 1]} · ${kids} ${kids === 1 ? "child" : "children"} so far`;
+    }
+    const meter = (label, v, max, txt) =>
+      `<span class="lab">${label}</span><span class="meter"><span style="width:${Math.max(0, Math.min(1, v / max)) * 100}%"></span></span><span class="num">${txt ?? v.toFixed(2)}</span>`;
+    let html = `<div class="name"><strong>Person ${id}</strong><span class="badge ${a.se ? "se" : "id"}">${a.se ? "Superego" : "Id + ego"}</span></div>`;
+    html += `<p class="facts">${facts}</p>`;
+    html += `<h2>Inherited</h2><div class="kv">`;
+    html += meter("Aggression", tr[2], 2) + meter("Libido", tr[0], 2) + meter("Hunger", tr[1], 2) + meter("Ego strength", tr[3], 1);
+    if (a.binding !== undefined) html += meter("Binding capacity", a.binding, 2);
+    if (a.harshness !== undefined) html += meter("Destructive severity", a.harshness, 1);
+    if (a.se) {
+      html += meter("Superego strength", tr[4], 1);
+      html += meter("Protects household", protects(tr[5], 0), 1, pct(protects(tr[5], 0)));
+      html += meter("Protects band", protects(tr[5], 1), 1, pct(protects(tr[5], 1)));
+    }
+    html += `</div>`;
+    if (off !== undefined) {
+      const f = st.f;
+      html += `<h2>Carrying now</h2><div class="kv">`;
+      html += meter("Aggression", f[off + OA] / 100, 3) + meter("Libido", f[off + OL] / 100, 3);
+      if (a.se) html += meter("Guilt", f[off + OG] / 100, 2);
+      if (st.fu) {
+        for (let j = 0; j < st.fu.length; j += 4) {
+          if (st.fu[j] === id) {
+            html += meter("Free aggression", st.fu[j + 1] / 100, 3);
+            html += meter("Bound aggression", st.fu[j + 2] / 100, 3);
+            html += meter("Superego reserve", st.fu[j + 3] / 100, 3);
+            break;
+          }
+        }
+      }
+      html += meter("Unmet hunger", f[off + OH] / 100, 3) + meter("Health", f[off + OHE] / 100, 1);
+      html += `</div>`;
+    }
+    box.innerHTML = html;
+  }
+
+  // ---------------------------------------------------------------- control
+  function jump(i) {
+    s = Math.max(0, Math.min(D.steps.length - 1, i));
+    readout(); draw();
+  }
+
+  function setPlaying(p) {
+    playing = p && s < D.steps.length - 1;
+    $("play").textContent = playing ? "❚❚ Pause" : (s >= D.steps.length - 1 ? "▶ Replay" : "▶ Play");
+    if (playing) { last = null; sf = s; requestAnimationFrame(tick); }
+    else { s = Math.round(s); readout(); draw(); }
+  }
+
+  let lastShown = -1;
+  function fail(err) {
+    playing = false;
+    $("play").textContent = "▶ Play";
+    const o = $("overlay");
+    o.textContent = "Something went wrong while drawing: " + (err && err.message ? err.message : err) +
+      ". Please report this message.";
+    o.hidden = false;
+  }
+
+  function tick(ts) {
+    try { step(ts); } catch (err) { fail(err); }
+  }
+
+  function step(ts) {
+    if (!playing) return;
+    if (last != null) {
+      const dt = Math.min(0.1, (ts - last) / 1000);
+      sf += dt * speed;
+      s = reduce ? Math.floor(sf) : sf;
+    }
+    last = ts;
+    if (s >= D.steps.length - 1) { s = D.steps.length - 1; setPlaying(false); return; }
+    const shown = Math.round(s);
+    if (shown !== lastShown) { lastShown = shown; readout(); }
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  function pick(ev) {
+    const r = cv.getBoundingClientRect();
+    const x = ev.clientX - r.left, y = ev.clientY - r.top;
+    let best = null, bd = 14 * 14;
+    for (const [id, p] of drawn) {
+      const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
+      if (d < bd) { bd = d; best = id; }
+    }
+    return best;
+  }
+
+  function wire() {
+    $("play").addEventListener("click", () => {
+      if (s >= D.steps.length - 1) s = 0;
+      setPlaying(!playing);
+    });
+    $("back").addEventListener("click", () => { setPlaying(false); jump(Math.round(s) - 1); });
+    $("fwd").addEventListener("click", () => { setPlaying(false); jump(Math.round(s) + 1); });
+    $("speed").addEventListener("change", (e) => { speed = Number(e.target.value); });
+    const range = $("time");
+    range.addEventListener("pointerdown", () => { scrubbing = true; });
+    window.addEventListener("pointerup", () => { scrubbing = false; });
+    range.addEventListener("input", (e) => {
+      const v = Number(e.target.value);       // read before pausing, which redraws the panel
+      setPlaying(false);
+      jump(v);
+    });
+    for (const k of Object.keys(layers)) {
+      $("L-" + k).addEventListener("change", (e) => { layers[k] = e.target.checked; draw(); });
+    }
+    cv.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const id = pick(e);
+      if (id !== hoverId) { hoverId = id; if (pinId == null) { who(Math.round(s)); } draw(); }
+    });
+    cv.addEventListener("pointerleave", () => { hoverId = null; if (pinId == null) who(Math.round(s)); draw(); });
+    cv.addEventListener("click", (e) => {
+      const id = pick(e);
+      pinId = (id == null || id === pinId) ? null : id;
+      who(Math.round(s)); draw();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest("input, select, textarea")) return;
+      if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); setPlaying(false); jump(Math.round(s) + (e.shiftKey ? 10 : 1)); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); setPlaying(false); jump(Math.round(s) - (e.shiftKey ? 10 : 1)); }
+    });
+    window.addEventListener("resize", resize);
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const recolor = () => { readColors(); draw(); for (const c of charts) c.draw(); };
+    mq.addEventListener ? mq.addEventListener("change", recolor) : mq.addListener(recolor);
+    new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+
+  function describe() {
+    const m = D.meta, p = m.params;
+    const ch = Object.entries(m.changed || {}).filter(([k]) => k !== "steps")
+      .map(([k, v]) => `${k} = ${v}`).join(", ");
+    const parts = [
+      `Seed ${m.seed}`,
+      `${D.steps[D.steps.length - 1].t} years (≈ ${Math.round(D.steps[D.steps.length - 1].t / 28)} generations)`,
+      D.nb > 1 ? `${D.nb} bands, food for ${p.K} each` : `food for ${p.K}`,
+      `superego gene in ${Math.round(p.init_superego * 100)}% of founders`,
+      `conservation ${p.conservation ? "on" : "off"}`,
+      `veto weight ${p.veto}`,
+    ];
+    $("runinfo").textContent = parts.join(" · ") + (ch ? ` · changed: ${ch}` : "");
+    $("yrof").textContent = "of " + D.steps[D.steps.length - 1].t;
+    $("time").max = D.steps.length - 1;
+  }
+
+  readColors();
+  load().then((recs) => {
+    D = prepare(recs);
+    $("overlay").hidden = true;
+    $("hint").hidden = false;
+    if (D.nb > 1) { $("chart-raid").hidden = false; $("legend-raid").hidden = false; }
+    describe();
+    wire();
+    if (reduce) { $("speed").value = "3"; speed = 3; }
+    resize();
+    readout();
+  }).catch((err) => {
+    $("overlay").textContent = "The run could not be loaded. " + err.message +
+      ". Open a file made by python3 -m psique view, which carries its data inside.";
+  });
+})();
+</script>

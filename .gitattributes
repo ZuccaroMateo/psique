@@ -1,0 +1,4 @@
+* text=auto
+# The frozen fixtures are identified by the SHA-256 of their CRLF bytes, so
+# every checkout keeps that form.
+tests/fixtures/** text eol=crlf

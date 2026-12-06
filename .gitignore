@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+/results/local/
+/band_replay.html
+/bands_replay.html
+
+# Keep study reports and top-level result datasets in Git. Full run directories,
+# including copies of source and per-seed outputs, stay out of it.
+/results/*/**
+!/results/*/*.md
